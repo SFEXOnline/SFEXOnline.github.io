@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://sfexonline.com/</loc></url>
-  <url><loc>https://sfexonline.com/archive/</loc></url>
-  <url><loc>https://sfexonline.com/games/ex-plus-alpha/</loc></url>
-  <url><loc>https://sfexonline.com/games/ex2-plus/</loc></url>
-  <url><loc>https://sfexonline.com/games/ex3/</loc></url>
-  <url><loc>https://sfexonline.com/how-to-play-online/</loc></url>
+  <url><loc>https://sfexonline.com/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://sfexonline.com/archive/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://sfexonline.com/games/ex-plus-alpha/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://sfexonline.com/games/ex2-plus/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://sfexonline.com/games/ex3/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://sfexonline.com/play/</loc><lastmod>2026-12-18</lastmod></url>
   <url><loc>https://sfexonline.com/ex-fighter-guide/</loc></url>
   <url><loc>https://sfexonline.com/ex-fighter-guide/ex-plus-alpha/m-bison/</loc></url>
   <url><loc>https://sfexonline.com/ex-fighter-guide/ex-plus-alpha/kairi/</loc></url>
   <url><loc>https://sfexonline.com/ex-fighter-guide/ex2-plus/v-rosso/</loc></url>
   <url><loc>https://sfexonline.com/ex-fighter-guide/ex2-plus/d-dark/</loc></url>
-  <url><loc>https://sfexonline.com/dispatch/</loc></url>
-  <url><loc>https://sfexonline.com/about/</loc></url>
+  <url><loc>https://sfexonline.com/dispatch/</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://sfexonline.com/about/</loc><lastmod>2026-12-18</lastmod></url>
 </urlset>

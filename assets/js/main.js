@@ -1,3 +1,104 @@
+(() => {
+const webTrailer = document.querySelector('[data-web-trailer]');
+const trailerControls = document.querySelector('[data-trailer-controls]');
+if (webTrailer && trailerControls) {
+  const playButton = trailerControls.querySelector('[data-trailer-play]');
+  const soundButton = trailerControls.querySelector('[data-trailer-sound]');
+  webTrailer.defaultMuted = true;
+  webTrailer.muted = true;
+  webTrailer.controls = false;
+  trailerControls.hidden = false;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let manuallyPaused = motion.matches || navigator.connection?.saveData === true;
+  let visible = false;
+  let autoplayBlocked = false;
+  let pendingPlay = false;
+  const updateControls = () => {
+    playButton.textContent = webTrailer.paused ? 'Play' : 'Pause';
+    playButton.setAttribute('aria-label', webTrailer.paused ? 'Play trailer' : 'Pause trailer');
+    soundButton.textContent = webTrailer.muted ? 'Unmute' : 'Mute';
+    soundButton.setAttribute('aria-label', webTrailer.muted ? 'Unmute trailer' : 'Mute trailer');
+
+  };
+  const playTrailer = () => {
+    if (pendingPlay || !webTrailer.paused) return;
+    pendingPlay = true;
+    webTrailer.play().catch(error => { autoplayBlocked = error.name !== 'AbortError'; }).finally(() => {
+      pendingPlay = false;
+      updateControls();
+    });
+  };
+  const syncTrailer = () => {
+    if (!visible || document.hidden || manuallyPaused) {
+      webTrailer.pause();
+    } else if (!autoplayBlocked) {
+      playTrailer();
+    }
+    updateControls();
+  };
+  const checkVisible = () => {
+    const r = webTrailer.getBoundingClientRect();
+    const height = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+    const width = Math.max(0, Math.min(r.right, window.innerWidth) - Math.max(r.left, 0));
+    visible = r.height > 0 && r.width > 0 && height * width >= r.height * r.width * 0.35;
+    syncTrailer();
+  };
+  playButton.addEventListener('click', () => {
+    if (!webTrailer.paused || pendingPlay) {
+      manuallyPaused = true;
+      webTrailer.pause();
+    } else {
+      manuallyPaused = false;
+      autoplayBlocked = false;
+      playTrailer();
+    }
+    updateControls();
+  });
+  soundButton.addEventListener('click', () => {
+    webTrailer.muted = !webTrailer.muted;
+    updateControls();
+  });
+  for (const event of ['play', 'pause', 'volumechange', 'ended']) {
+    webTrailer.addEventListener(event, updateControls);
+  }
+  document.addEventListener('visibilitychange', syncTrailer);
+  motion.addEventListener?.('change', event => {
+    if (event.matches) { manuallyPaused = true; syncTrailer(); }
+  });
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+        syncTrailer();
+      }
+    }, {threshold:[0, 0.35]});
+    observer.observe(webTrailer);
+  } else {
+    window.addEventListener('scroll', checkVisible, {passive:true});
+    window.addEventListener('resize', checkVisible);
+  }
+  checkVisible();
+}
+
+})();
+// Main navigation and page features
+// High-res thumbnails come directly from their YouTube upload.
+function attachYouTubeThumbnailFallback(img) {
+  const id = img.dataset.youtubeThumbnail;
+  if (!id || !/^[\w-]{11}$/.test(id)) return;
+  let fellBack = false;
+  const fallback = () => {
+    if (fellBack) return;
+    fellBack = true;
+    img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg?sfex=20261218`;
+  };
+  const checkSize = () => { if (img.naturalWidth < 320) fallback(); };
+  img.addEventListener('error', fallback);
+  img.addEventListener('load', checkSize);
+  if (img.complete) checkSize();
+}
+document.querySelectorAll('img[data-youtube-thumbnail]').forEach(attachYouTubeThumbnailFallback);
+
 const navToggle = document.querySelector('.nav-toggle');
 const navLinks = document.querySelector('.nav-links');
 if (navToggle && navLinks) {
@@ -34,7 +135,11 @@ document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
 const filters = document.querySelectorAll('[data-filter]');
 const matches = document.querySelectorAll('[data-game]');
 const archiveCount = document.querySelector('[data-archive-count]');
+const archiveSearch = document.querySelector('#archive-search');
+let currentArchiveFilter = 'all';
 const applyArchiveFilter = (value) => {
+  currentArchiveFilter = value;
+  const query = (archiveSearch?.value || '').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   filters.forEach((b) => {
     const active = b.dataset.filter === value;
     b.classList.toggle('active', active);
@@ -42,18 +147,23 @@ const applyArchiveFilter = (value) => {
   });
   let visibleCount = 0;
   matches.forEach((card) => {
-    const hidden = value === 'must-see'
+    const filterHidden = value === 'must-see'
       ? card.dataset.mustSee !== 'true'
       : value !== 'all' && card.dataset.game !== value;
+    const haystack = card.textContent.toLocaleLowerCase();
+    const hidden = filterHidden || query.some(word => !haystack.includes(word));
     card.hidden = hidden;
     if (!hidden) visibleCount += 1;
   });
   if (archiveCount) archiveCount.textContent = String(visibleCount);
+  const unit = document.querySelector("[data-archive-unit]"); if (unit) unit.textContent = visibleCount === 1 ? "video" : "videos";
 };
 
 filters.forEach((button) => {
   button.addEventListener('click', () => applyArchiveFilter(button.dataset.filter));
 });
+
+archiveSearch?.addEventListener('input', () => applyArchiveFilter(currentArchiveFilter));
 
 if (filters.length && matches.length) {
   const params = new URLSearchParams(window.location.search);
@@ -87,38 +197,32 @@ if (matchStage) {
   const matchData = {
     expa: {
       video: '0N3A4JjT6iQ', start: 7,
-      poster: 'assets/images/match-expa.webp',
+      poster: 'https://i.ytimg.com/vi/0N3A4JjT6iQ/maxresdefault.jpg?sfex=20261218',
       alt: 'MasterFighterX vs Cahit Street Fighter EX Plus Alpha thumbnail',
       aria: 'Play MasterFighterX vs Cahit in Street Fighter EX Plus Alpha',
-      chip: 'HYPE SET', meta: 'EX PLUS ALPHA • FEATURED',
+      chip: 'HYPE SET', meta: 'EX PLUS ALPHA • HYPE SET',
       title: 'MasterFighterX vs Cahit',
-      description: 'Short, sharp and one of the strongest matches in the SFEXOnline archive.',
-      why: 'One of the strongest short sets in our archive. Fast rounds, big swings and a clean look at how exciting EX Plus Alpha can be online.',
       youtube: 'https://www.youtube.com/watch?v=0N3A4JjT6iQ&t=7s',
       explore: 'games/ex-plus-alpha/', exploreText: 'Explore EX Plus Alpha'
     },
     ex2: {
-      video: 'y0rsZ537pKw', start: 7,
-      poster: 'assets/images/match-ex2.webp',
-      alt: 'MasterFighterX vs VegaChamp Street Fighter EX2 Plus thumbnail',
-      aria: 'Play MasterFighterX vs VegaChamp in Street Fighter EX2 Plus',
-      chip: 'FIGHTER GUIDE #3', meta: 'EX2 PLUS • FIGHTER GUIDE #3',
-      title: 'MasterFighterX vs VegaChamp',
-      description: 'A strong EX2 Plus set featuring VegaChamp, with a direct connection to EX Fighter Guide #3.',
-      why: 'This one joins the archive and the guide series together: watch the character in a real set, then go deeper.',
-      youtube: 'https://www.youtube.com/watch?v=y0rsZ537pKw&t=7s',
+      video: '9G2RY46PXfQ', start: 0,
+      poster: 'https://i.ytimg.com/vi/9G2RY46PXfQ/maxresdefault.jpg?sfex=20261218',
+      alt: 'Soniya Chan vs OnNine, Vulcano Rosso vs Hokuto, Street Fighter EX2 Plus thumbnail',
+      aria: 'Play Soniya Chan vs OnNine in Street Fighter EX2 Plus',
+      chip: 'HYPE SET', meta: 'EX2 PLUS • HYPE SET',
+      title: 'Soniya Chan vs OnNine',
+      youtube: 'https://www.youtube.com/watch?v=9G2RY46PXfQ',
       explore: 'games/ex2-plus/', exploreText: 'Explore EX2 Plus'
     },
     ex3: {
-      video: '3CTHi_XM7hc', start: 0,
-      poster: 'assets/images/match-ex3.webp',
-      alt: 'ShinjiGohan vs Justin Wong Street Fighter EX3 UFGT8 2012 Grand Finals thumbnail',
-      aria: 'Play ShinjiGohan vs Justin Wong Street Fighter EX3 Grand Finals',
-      chip: 'ARCHIVE HISTORY', meta: 'EX3 • UFGT8 2012',
-      title: 'ShinjiGohan vs Justin Wong',
-      description: 'Historic UFGT8 Grand Finals footage that shows the Street Fighter EX archive reaches back long before SFEXOnline.',
-      why: 'Justin Wong and ShinjiGohan make this a doorway into EX3 history, not just another recent upload.',
-      youtube: 'https://www.youtube.com/watch?v=3CTHi_XM7hc',
+      video: 'KZVFyn2Y-2I', start: 0,
+      poster: 'https://i.ytimg.com/vi/KZVFyn2Y-2I/maxresdefault.jpg?sfex=20261218',
+      alt: 'ShinBison vs Nicolas Street Fighter EX3 thumbnail',
+      aria: 'Play ShinBison vs Nicolas in Street Fighter EX3',
+      chip: 'THURSDAY NIGHT EX', meta: 'EX3 • THURSDAY NIGHT EX',
+      title: 'ShinBison vs Nicolas',
+      youtube: 'https://www.youtube.com/watch?v=KZVFyn2Y-2I',
       explore: 'games/ex3/', exploreText: 'Explore EX3'
     }
   };
@@ -129,8 +233,6 @@ if (matchStage) {
   const chip = matchStage.querySelector('[data-match-chip]');
   const meta = matchStage.querySelector('[data-match-meta]');
   const title = matchStage.querySelector('[data-match-title]');
-  const description = matchStage.querySelector('[data-match-description]');
-  const why = matchStage.querySelector('[data-match-why]');
   const youtube = matchStage.querySelector('[data-match-youtube]');
   const explore = matchStage.querySelector('[data-match-explore]');
 
@@ -151,27 +253,37 @@ if (matchStage) {
   videoButton.addEventListener('click', loadStagePlayer);
 
   const warmFeaturedPosters = () => {
-    ['assets/images/match-ex2.webp','assets/images/match-ex3.webp'].forEach((src) => { const image = new Image(); image.src = src; });
+    [matchData.ex2.poster,matchData.ex3.poster].forEach((src) => { const image = new Image(); image.src = src; });
   };
   if ('requestIdleCallback' in window) requestIdleCallback(warmFeaturedPosters, { timeout: 1800 });
   else window.setTimeout(warmFeaturedPosters, 900);
 
-  tabs.forEach((tab) => {
+  let switchTimer;
+  tabs.forEach((tab,index) => {
+    tab.tabIndex = tab.classList.contains('active') ? 0 : -1;
+    tab.addEventListener('keydown', event => {
+      const next = {ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+      if (typeof next !== 'number') return;
+      event.preventDefault();
+      tabs[next].focus();
+      tabs[next].click();
+    });
     tab.addEventListener('click', () => {
       const data = matchData[tab.dataset.matchKey];
       if (!data || tab.classList.contains('active')) return;
-      tabs.forEach((item) => { item.classList.toggle('active', item === tab); item.setAttribute('aria-selected', String(item === tab)); });
+      tabs.forEach((item) => { item.tabIndex = item === tab ? 0 : -1; item.classList.toggle('active', item === tab); item.setAttribute('aria-selected', String(item === tab)); });
       matchStage.classList.add('is-switching');
-      window.setTimeout(() => {
+      clearTimeout(switchTimer);
+      switchTimer = window.setTimeout(() => {
         videoButton.replaceChildren();
         const img = document.createElement('img');
-        img.src = data.poster; img.alt = data.alt; img.setAttribute('data-match-poster','');
+        img.src = data.poster; img.alt = data.alt; img.dataset.youtubeThumbnail = data.video; img.setAttribute('data-match-poster',''); attachYouTubeThumbnailFallback(img);
         const scan = document.createElement('span'); scan.className = 'match-stage-scan'; scan.setAttribute('aria-hidden','true');
         const play = document.createElement('span'); play.className = 'play-orb match-stage-play'; play.setAttribute('aria-hidden','true'); play.textContent = '▶';
         const chipEl = document.createElement('span'); chipEl.className = 'match-chip'; chipEl.setAttribute('data-match-chip',''); chipEl.textContent = data.chip;
         videoButton.append(img, scan, play, chipEl);
         videoButton.dataset.video = data.video; videoButton.dataset.start = String(data.start); videoButton.setAttribute('aria-label',data.aria); videoButton.style.cursor='pointer';
-        meta.textContent = data.meta; title.textContent = data.title; description.textContent = data.description; why.textContent = data.why;
+        meta.textContent = data.meta; title.textContent = data.title;
         youtube.href = data.youtube; explore.href = data.explore; explore.textContent = data.exploreText;
         matchStage.classList.remove('is-switching');
       }, 150);

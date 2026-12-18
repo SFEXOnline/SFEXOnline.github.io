@@ -826,7 +826,7 @@ body::before { opacity:.045; }
 .footer-main { display:grid; grid-template-columns:minmax(260px,1fr) minmax(0,1.55fr); gap:clamp(48px,7vw,96px); padding-top:64px; padding-bottom:54px; }
 .footer-intro img { width:min(235px,72%); display:block; }
 .footer-intro p { max-width:470px; margin:20px 0 0; color:#9eacc0; line-height:1.65; font-size:.91rem; }
-.footer-nav { display:grid; grid-template-columns:1.3fr .75fr 1fr .65fr .8fr; gap:22px; }
+.footer-nav { display:grid; grid-template-columns:1.3fr .85fr 1fr .8fr; gap:22px; }
 .footer-nav h2 { margin:0 0 15px; color:#5f718c; font-size:.61rem; letter-spacing:.14em; }
 .footer-nav a { display:block; width:max-content; max-width:100%; margin:0 0 10px; color:#aebbd0; text-decoration:none; font-size:.84rem; line-height:1.4; transition:color .18s ease,transform .18s ease; }
 .footer-nav a:hover,.footer-nav a:focus-visible { color:#fff; transform:translateX(2px); outline:none; }
@@ -2223,4 +2223,29 @@ body::before { opacity:.045; }
 
 @media (prefers-reduced-motion:reduce) {
   .guide-filter { transition:none; }
+}
+
+/* W05 branding refresh — preserve the existing responsive site structure. */
+.brand-image { width: 210px; height: 36px; flex-shrink: 0; }
+@media (max-width: 760px) { .brand-image { width: 158px; height: 30px; } }
+.home-page .hero-brand-stage {
+  min-height: clamp(480px, 66vh, 720px);
+  padding: clamp(56px,8vw,112px) 0;
+  background: radial-gradient(ellipse at center 25%,#172a40 0%,#07111e 43%,#02050a 82%);
+  border-bottom: 1px solid rgba(178,201,224,.17);
+}
+.home-page .hero-atmosphere { background: none; }
+.home-page .hero-wordmark { width: min(500px,78vw); height: auto; margin: 0 0 30px; filter: none; }
+.home-page .hero-centre h1 { font-size: clamp(2.35rem,5.3vw,4.9rem); letter-spacing: -.045em; line-height: .99; text-shadow: none; }
+.home-page .hero-centre h1 span { text-decoration: none; }
+.home-page .hero-centre .lede { max-width: 640px; text-shadow: none; }
+.home-page .hero-actions { margin-top: 28px; }
+@media (max-width: 440px) {
+  .home-page .hero-brand-stage { min-height: 490px; padding: 52px 0 60px; }
+  .home-page .hero-wordmark { width: 76vw; }
+}
+@media (max-width: 900px) {
+  .nav-toggle { display: block; }
+  .nav-links { position: absolute; top: 70px; left: 16px; right: 16px; padding: 16px; display: none; flex-direction: column; align-items: stretch; background: #080d19; border: 1px solid var(--line); border-radius: 14px; }
+  .nav-links.open { display: flex; }
 }
